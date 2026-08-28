@@ -134,6 +134,7 @@ select:focus,textarea:focus{outline:none;border-color:var(--pink-deep);box-shado
     <p class="warn" id="warn">Giiiiirl … jeg arbejder på sagen. Lige nu er en af de andre kvinder i gang med at matche. Prøv igen om et øjeblik</p>
     <p class="boot" id="boot">henter…</p>
     <button class="btn" id="startbtn" style="display:none" onclick="go('s-form')">Kom i gang ✦</button>
+    <button class="btn btn-soft" id="listbtn" style="display:none" onclick="showList()">Se alle par</button>
     <p class="foot">15 deltagere · 7 makkerskaber</p>
   </div>
 </div>
@@ -151,7 +152,7 @@ select:focus,textarea:focus{outline:none;border-color:var(--pink-deep);box-shado
         <div class="field">
           <label for="oplaeg">hvem lavede du fagligt oplæg med?</label>
           <select id="oplaeg"></select>
-          <p class="err" id="e-oplaeg">Vælg en makker, eller vælg at du var alene</p>
+          <p class="err" id="e-oplaeg">Vælg en af mulighederne i listen</p>
         </div>
         <div class="field" style="margin-bottom:4px">
           <label for="quote" style="font-size:12px;line-height:1.5;text-transform:none">Lær din makker at kende, del et fun-fact om dig selv</label>
@@ -213,7 +214,7 @@ select:focus,textarea:focus{outline:none;border-color:var(--pink-deep);box-shado
       <div class="body" id="listbody" style="padding:6px 13px 12px"></div>
     </div>
     <button class="btn btn-soft" onclick="inspiration()">Vi mangler inspiration ✦</button>
-    <button class="btn btn-ghost" onclick="backToMatch()">Tilbage til mit match</button>
+    <button class="btn btn-ghost" id="backbtn" onclick="backToMatch()">Tilbage til mit match</button>
   </div>
 </div>
 
@@ -325,7 +326,8 @@ async function pull(){
   S.entries={}; S.learned=[];
   (folk||[]).forEach(r=>{
     S.entries[r.navn]={quote:r.fun_fact};
-    if(r.oplaegsmakker) S.learned.push([r.navn,r.oplaegsmakker]);
+    if(r.oplaegsmakker&&r.oplaegsmakker!=='alene'&&r.oplaegsmakker!=='ukendt')
+      S.learned.push([r.navn,r.oplaegsmakker]);
   });
   S.ideas={}; (ideer||[]).forEach(r=>S.ideas[r.gruppe]=r.tekst);
 }
@@ -382,7 +384,8 @@ function fillOplaeg(){
   const me=document.getElementById('who').value, op=document.getElementById('oplaeg');
   const keep=op.value;
   op.innerHTML='<option value="">— vælg —</option>'
-    +'<option value="alene">Jeg holdt mit oplæg alene</option>'
+    +'<option value="alene">Jeg er/var solo</option>'
+    +'<option value="ukendt">Jeg har ikke fundet min makker endnu</option>'
     +NAMES.filter(n=>n!==me).map(n=>`<option>${n}</option>`).join('');
   if([...op.options].some(o=>o.value===keep)) op.value=keep;
 }
@@ -401,10 +404,10 @@ async function submitForm(){
     await pull();
     if(!S.groups) await seed();
     ME=who;
-    const makker=op==='alene'?null:op;
+    const makker=(op==='alene'||op==='ukendt')?null:op;
     if(makker&&!blockedNow(who,makker)) S.learned.push([who,makker]);
     if(makker&&repair(who,makker)) await saveGroups();
-    await saveDeltager(who,q,makker);
+    await saveDeltager(who,q,op);
     await pull();
     fejl(false);
   }catch(e){
@@ -458,6 +461,7 @@ function renderMatch(burst){
 }
 
 async function backToMatch(){
+  if(!ME){ go('s-welcome'); return }
   try{ await pull(); fejl(false) }catch(e){ fejl(true,'Giiiiirl … jeg arbejder på sagen. Lige nu er en af de andre kvinder i gang med at matche. Prøv igen om et øjeblik') }
   renderMatch(false);
 }
@@ -483,7 +487,14 @@ async function saveIdea(){
 
 async function showList(){
   try{ await pull(); fejl(false) }catch(e){ fejl(true,'Giiiiirl … jeg arbejder på sagen. Lige nu er en af de andre kvinder i gang med at matche. Prøv igen om et øjeblik') }
+  if(!S.groups){
+    document.getElementById('listbody').innerHTML=
+      '<div class="pair"><div class="top"><span class="p"><span class="waiting">Ingen har fundet en makker endnu. Kom tilbage om lidt.</span></span></div></div>';
+    document.getElementById('backbtn').textContent='Tilbage';
+    go('s-list'); return;
+  }
   const mine=ME?groupOf(ME):-1;
+  document.getElementById('backbtn').textContent=ME?'Tilbage til mit match':'Tilbage';
   document.getElementById('listbody').innerHTML=S.groups.map((g,i)=>{
     const live=g.some(n=>S.entries[n]);
     if(!live) return `<div class="pair"><div class="top"><span class="n">${String(i+1).padStart(2,'0')}</span><span class="p"><span class="waiting">venter på at nogen taster ind…</span></span></div></div>`;
@@ -514,6 +525,7 @@ document.getElementById('ideatext').addEventListener('input',()=>{
   }
   document.getElementById('boot').style.display='none';
   document.getElementById('startbtn').style.display='block';
+  document.getElementById('listbtn').style.display='block';
 })();
 
 (function(){
