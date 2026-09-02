@@ -87,6 +87,8 @@ select:focus,textarea:focus{outline:none;border-color:var(--pink-deep);box-shado
 .pair .p{font-size:14.5px;color:var(--ink)}
 .pair .p b{font-weight:600;color:var(--pink-deep)}
 .pair .waiting{color:#A79FE0;font-style:italic}
+.maaned{font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--pink-deep);margin:0 0 3px 30px}
 .tag{font-family:var(--mono);font-size:9px;letter-spacing:1px;background:#FFF0C2;color:#7A5A00;
   border-radius:20px;padding:2px 8px;margin-left:4px}
 
@@ -101,6 +103,37 @@ select:focus,textarea:focus{outline:none;border-color:var(--pink-deep);box-shado
   color:var(--pink-ink);border:2px solid var(--pink-deep);border-radius:20px;padding:5px 12px;
   margin:6px 0 0 30px;cursor:pointer}
 .editbtn:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+.ffbtn{font-family:var(--mono);font-size:10px;letter-spacing:1px;background:#DCE9FE;
+  color:#143F63;border:2px solid #9FC4E8;border-radius:20px;padding:5px 12px;
+  margin:6px 0 0 30px;cursor:pointer}
+.ffbtn:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+.veil{position:fixed;inset:0;z-index:40;background:rgba(90,72,150,.28);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;
+  transition:opacity .3s ease}
+.veil.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:50%;bottom:0;z-index:41;width:min(400px,100%);
+  transform:translate(-50%,110%);transition:transform .38s cubic-bezier(.22,1,.36,1);
+  background:linear-gradient(170deg,#F3EEFF 0%,#FBE9F4 100%);
+  border:2.5px solid var(--peri);border-bottom:0;border-radius:28px 28px 0 0;
+  padding:10px 18px calc(22px + env(safe-area-inset-bottom));
+  box-shadow:0 -12px 34px rgba(120,100,190,.26);max-height:82vh;overflow-y:auto}
+.sheet.on{transform:translate(-50%,0)}
+.grip{width:44px;height:5px;border-radius:5px;background:var(--peri);opacity:.5;margin:2px auto 14px}
+.sheet h3{font-family:var(--mono);font-size:10px;letter-spacing:2.5px;color:var(--peri-deep);
+  text-transform:uppercase;margin:0 0 14px;text-align:center;font-weight:400}
+.ffcard{background:rgba(255,255,255,.75);border:2px solid var(--peri);border-radius:18px;
+  padding:13px 15px;margin-bottom:11px}
+.ffcard .who{font-family:var(--mono);font-size:10px;letter-spacing:2px;color:#B0629A;margin:0 0 5px}
+.ffcard p{font-size:14.5px;line-height:1.6;color:var(--ink);margin:0}
+.tally{font-family:var(--mono);font-size:10px;letter-spacing:1.5px;color:var(--pink-deep);
+  margin:9px 0 0;padding-top:8px;border-top:1.5px dashed #EBD9E8}
+.tally.du{color:#8A2E56;font-weight:700}
+.sheetbtns{display:flex;gap:10px;margin-top:16px}
+.sheetbtns button{flex:1;font-family:var(--disp);font-size:15px;padding:13px 8px;border-radius:22px;cursor:pointer}
+.sb-pink{background:var(--pink);color:var(--pink-ink);border:2.5px solid var(--pink-deep);box-shadow:0 4px 0 var(--pink-deep)}
+.sb-blue{background:#C9E4F5;color:#143F63;border:2.5px solid #5E93BE;box-shadow:0 4px 0 #5E93BE}
+.sheetbtns button:active{transform:translateY(4px);box-shadow:none}
+@media (prefers-reduced-motion:reduce){.sheet{transition:none}.veil{transition:none}}
 .burst{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .burst i{position:absolute;left:50%;top:50%;color:var(--pink);font-size:16px;animation:fly .9s ease-out forwards}
 @keyframes fly{to{transform:translate(var(--tx),var(--ty)) scale(.2);opacity:0}}
@@ -239,10 +272,20 @@ select:focus,textarea:focus{outline:none;border-color:var(--pink-deep);box-shado
 
 </div>
 
+<div class="veil" id="veil" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheettitle">
+  <div class="grip"></div>
+  <h3 id="sheettitle">✦ fun facts ✦</h3>
+  <div id="sheetbody"></div>
+  <div class="sheetbtns">
+    <button class="sb-pink" onclick="sameGirl()">Same girl</button>
+    <button class="sb-blue" onclick="closeSheet()">Haha</button>
+  </div>
+</div>
+
 <script>
-const NAMES=['Trine K','Line','Astrid','Emma','Trine D','Emilie','Ida','Katrine','Sara','Marie','Frederikke','Sofie','Iben','Christina','Caroline'];
+const NAMES=['Trine K','Line','Astrid','Emma','Trine D','Ida','Katrine','Sara','Frederikke','Sofie','Iben','Christina','Caroline'];
 const OPLAEGS_PAR=[
-  ['Marie','Astrid'],
   ['Line','Ida'],
   ['Sara','Emma'],
   ['Christina','Caroline'],
@@ -266,12 +309,15 @@ const PEP=[
  'Hvis I skulle bo et helt andet sted i et år, hvor ville I så krydse fingre for?'
 ];
 
+const MDR_ORDEN=['September','Oktober','November','December','Januar','Februar','Marts',
+                 'April','Maj','Juni','Juli','August'];
 const rnd=n=>Math.floor(Math.random()*n);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const blocked=(a,b)=>BLOCKED.some(p=>(p[0]===a&&p[1]===b)||(p[1]===a&&p[0]===b));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-let S={groups:null,entries:{},ideas:{},pep:{},revealed:[],learned:[]};
+let S={groups:null,entries:{},ideas:{},pep:{},maaneder:{},learned:[],reaktioner:[]};
+let SHEET=-1;
 let ME=null, syncOk=true;
 
 function allRules(){return BLOCKED.concat(S.learned||[])}
@@ -317,12 +363,13 @@ async function api(path,opt){
 }
 
 async function pull(){
-  const [cfg,folk,ideer]=await Promise.all([
-    api('/makker_config?id=eq.1&select=grupper,isbrydere'),
+  const [cfg,folk,ideer,reak]=await Promise.all([
+    api('/makker_config?id=eq.1&select=grupper,isbrydere,maaneder'),
     api('/makker_deltagere?select=navn,fun_fact,oplaegsmakker'),
-    api('/makker_ideer?select=gruppe,tekst')
+    api('/makker_ideer?select=gruppe,tekst'),
+    api('/makker_reaktioner?select=fra,til')
   ]);
-  if(cfg&&cfg.length){S.groups=cfg[0].grupper;S.pep=cfg[0].isbrydere}
+  if(cfg&&cfg.length){S.groups=cfg[0].grupper;S.pep=cfg[0].isbrydere;S.maaneder=cfg[0].maaneder||{}}
   S.entries={}; S.learned=[];
   (folk||[]).forEach(r=>{
     S.entries[r.navn]={quote:r.fun_fact};
@@ -330,6 +377,7 @@ async function pull(){
       S.learned.push([r.navn,r.oplaegsmakker]);
   });
   S.ideas={}; (ideer||[]).forEach(r=>S.ideas[r.gruppe]=r.tekst);
+  S.reaktioner=(reak||[]).map(r=>[r.fra,r.til]);
 }
 
 async function seed(){
@@ -353,6 +401,15 @@ async function saveDeltager(navn,funFact,oplaeg){
     headers:Object.assign({},H,{Prefer:'resolution=merge-duplicates,return=minimal'}),
     body:JSON.stringify({navn,fun_fact:funFact,oplaegsmakker:oplaeg})});
 }
+
+async function saveReaktion(fra,til){
+  await api('/makker_reaktioner',{method:'POST',
+    headers:Object.assign({},H,{Prefer:'resolution=merge-duplicates,return=minimal'}),
+    body:JSON.stringify({fra,til})});
+}
+
+function antalSameGirl(navn){return S.reaktioner.filter(r=>r[1]===navn).length}
+function harReageret(navn){return ME&&S.reaktioner.some(r=>r[0]===ME&&r[1]===navn)}
 
 async function saveIdeaRow(gruppe,tekst){
   await api('/makker_ideer',{method:'POST',
@@ -466,6 +523,34 @@ async function backToMatch(){
   renderMatch(false);
 }
 
+function openSheet(i){
+  SHEET=i;
+  const har=S.groups[i].filter(n=>S.entries[n]);
+  document.getElementById('sheetbody').innerHTML=har.map(n=>{
+    const a=antalSameGirl(n);
+    const t=a?`<p class="tally${harReageret(n)?' du':''}">♡ ${a} × same girl</p>`:'';
+    return `<div class="ffcard"><p class="who">${esc(n).toUpperCase()}</p><p>${esc(S.entries[n].quote)}</p>${t}</div>`;
+  }).join('');
+  document.getElementById('veil').classList.add('on');
+  document.getElementById('sheet').classList.add('on');
+  document.querySelector('.sheetbtns button').focus();
+}
+async function sameGirl(){
+  const mål=ME&&SHEET>=0?S.groups[SHEET].filter(n=>S.entries[n]&&n!==ME&&!harReageret(n)):[];
+  closeSheet();
+  if(!mål.length) return;
+  try{
+    for(const n of mål) await saveReaktion(ME,n);
+    await pull(); showList();
+  }catch(e){ fejl(true,'Giiiiirl … jeg arbejder på sagen. Lige nu er en af de andre kvinder i gang med at matche. Prøv igen om et øjeblik') }
+}
+
+function closeSheet(){
+  document.getElementById('veil').classList.remove('on');
+  document.getElementById('sheet').classList.remove('on');
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape') closeSheet()});
+
 async function openIdea(){
   try{ await pull() }catch(e){}
   const gi=groupOf(ME);
@@ -495,15 +580,27 @@ async function showList(){
   }
   const mine=ME?groupOf(ME):-1;
   document.getElementById('backbtn').textContent=ME?'Tilbage til mit match':'Tilbage';
-  document.getElementById('listbody').innerHTML=S.groups.map((g,i)=>{
+  const md=S.maaneder||{};
+  const raekkefoelge=S.groups.map((g,i)=>i).sort((a,b)=>{
+    const ma=MDR_ORDEN.indexOf(md[a]), mb=MDR_ORDEN.indexOf(md[b]);
+    if(ma===mb) return a-b;
+    if(ma<0) return 1;
+    if(mb<0) return -1;
+    return ma-mb;
+  });
+  document.getElementById('listbody').innerHTML=raekkefoelge.map((i,plads)=>{
+    const g=S.groups[i];
+    const nr=String(plads+1).padStart(2,'0');
     const live=g.some(n=>S.entries[n]);
-    if(!live) return `<div class="pair"><div class="top"><span class="n">${String(i+1).padStart(2,'0')}</span><span class="p"><span class="waiting">venter på at nogen taster ind…</span></span></div></div>`;
+    const mdr=md[i]?`<div class="maaned">${esc(md[i])}</div>`:'';
+    if(!live) return `<div class="pair">${mdr}<div class="top"><span class="n">${nr}</span><span class="p"><span class="waiting">venter på at nogen taster ind…</span></span></div></div>`;
     const names=g.map(n=>n===ME?`<b>${esc(n)}</b>`:esc(n)).join(' &amp; ')+(g.length===3?'<span class="tag">TREKLØVER</span>':'');
     const idea=S.ideas[i]
       ? `<div class="idea">${esc(S.ideas[i])}</div>`
       : `<div class="idea none">${i===mine?'I har ikke delt en idé endnu':'ingen idé delt endnu'}</div>`;
     const btn=i===mine?`<button class="editbtn" onclick="openIdea()">${S.ideas[i]?'Rediger jeres idé':'Skriv jeres idé'}</button>`:'';
-    const row=`<div class="top"><span class="n">${String(i+1).padStart(2,'0')}</span><span class="p">${names}</span></div>${idea}${btn}`;
+    const ff=`<button class="ffbtn" onclick="openSheet(${i})">Se fun-fact</button>`;
+    const row=`${mdr}<div class="top"><span class="n">${nr}</span><span class="p">${names}</span></div>${idea}${ff}${btn}`;
     return i===mine?`<div class="pair mine">${row}</div>`:`<div class="pair">${row}</div>`;
   }).join('');
   go('s-list');
